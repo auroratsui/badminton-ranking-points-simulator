@@ -13,7 +13,7 @@ export const rankingMeta = {
   "week": 49,
   "date": "2026-12-01",
   "dateLabel": "1 Dec 2026",
-  "generatedAt": "2026-12-01T17:14:08.196Z"
+  "generatedAt": "2026-12-02T04:52:17.492Z"
 } as const;
 
 export const rankingPlayers: RankingPlayer[] = [
