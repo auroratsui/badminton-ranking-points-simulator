@@ -36,7 +36,7 @@ The weekly World Ranking refresh also collects calendars for the previous, curre
 
 Run `pnpm refresh-calendars` to update just the calendars, or `pnpm refresh-calendars 2027` for one year. A calendar failure preserves that year's saved entries. Diagnostics include the HTTP status, page title, and event-row count. HTTP 403 with a “Just a moment…” title means the source returned a Cloudflare access challenge instead of the calendar; retries stop for that year. Saved entries may remain usable but are not newly refreshed. `refreshedAtByYear` records successful collections individually.
 
-Starting with tournament weeks in 2027, both Super 1000 levels offer R64 in Default and Crystal Ball results and in generated scenario tables. Existing award values are used: China Open 1,350; other Super 1000 events 1,200. These awards also feed the separate Race-to-Finals projection.
+Starting with tournament weeks in 2027, both Super 1000 levels offer R64 in Default and Crystal Ball results and in generated scenario tables. China Open uses the highest new Super 1000 tier, including 15,000 for the winner and 1,500 for R64. Other Super 1000 events use the base new tier, including 13,500 for the winner and 1,350 for R64, until their prize-money tiers are known. These awards also feed the separate Race-to-Finals projection.
 
 
 ## Upcoming Entries

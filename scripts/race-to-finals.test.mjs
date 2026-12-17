@@ -48,6 +48,9 @@ test('tournament level requires five agreeing known champion awards', () => {
   assert.equal(levelFromChampionAwards(Array(5).fill(5500)), 'super100');
   assert.equal(levelFromChampionAwards(Array(5).fill(12000)), 'super1000');
   assert.equal(levelFromChampionAwards(Array(5).fill(13500)), 'chinaOpen');
+  assert.equal(levelFromChampionAwards(Array(5).fill(13500), 2027), 'super1000');
+  assert.equal(levelFromChampionAwards(Array(5).fill(14200), 2027), 'super1000');
+  assert.equal(levelFromChampionAwards(Array(5).fill(15000), 2027), 'chinaOpen');
   assert.equal(levelFromChampionAwards(Array(5).fill(14500)), null);
   assert.equal(levelFromChampionAwards([5500, 5500, 5500, 5500, 7000]), null);
   assert.equal(levelFromChampionAwards([5500]), null);
@@ -95,6 +98,6 @@ test('a published 2027 snapshot supplies only that season’s balance', () => {
 });
 
 test('2027 S1000 R64 awards are included in the fresh Race-to-Finals season', () => {
-  assert.equal(projectRacePoints(data, player, { ...event, week: '2027-W04', level: 'chinaOpen', points: 1350 }).points, 1350);
-  assert.equal(projectRacePoints(data, player, { ...event, week: '2027-W04', level: 'super1000', points: 1200 }).points, 1200);
+  assert.equal(projectRacePoints(data, player, { ...event, week: '2027-W04', level: 'chinaOpen', points: 1500 }).points, 1500);
+  assert.equal(projectRacePoints(data, player, { ...event, week: '2027-W04', level: 'super1000', points: 1350 }).points, 1350);
 });

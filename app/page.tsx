@@ -163,6 +163,18 @@ const levels: Record<LevelKey, { label: string; short: string; points: number[] 
   future: { label: 'Future Series', short: 'Future Series', points: [1700, 1420, 1170, 920, 600, 350, 130, 60, 20] },
 };
 
+const pointsFrom2027: Partial<Record<LevelKey, number[]>> = {
+  olympics: [16500, 14100, 0, 9000, 6600, 4000, 1650, 0, 0],
+  worldChampionships: [16500, 14100, 11600, 9000, 6600, 4000, 1650, 0, 0],
+  finals: [16000, 13600, 11300, 0, 0, 0, 0, 0, 0],
+  chinaOpen: [15000, 12800, 10600, 8200, 6000, 3700, 1500, 0, 0],
+  super1000: [13500, 11500, 9500, 7400, 5400, 3300, 1350, 0, 0],
+};
+
+function pointsFor(level: LevelKey, year: number) {
+  return year >= 2027 ? pointsFrom2027[level] ?? levels[level].points : levels[level].points;
+}
+
 const emptyPlayer = (id: string): Player => ({ id, name: '', discipline: '', result: '', manualTeamAward: 0, scores: [] });
 const initialPlayers: Player[] = [emptyPlayer('player-1')];
 const disciplineOptions = [
@@ -444,18 +456,20 @@ function countableScores(scores: Score[]) {
   return [...individuals, ...(bestTeam ? [bestTeam] : [])].sort(compareScores).slice(0, 10);
 }
 
-function awardFor(level: LevelKey | '', round: RoundKey | '') {
+function awardFor(level: LevelKey | '', round: RoundKey | '', year: number) {
   if (!level || !round) return 0;
-  if (round === 'olympicBronze') return 11500;
-  if (round === 'olympicFourth') return 10500;
-  if (round === 'finalsGroupThird') return 8900;
-  if (round === 'finalsGroupFourth') return 7800;
-  return levels[level].points[roundOrder.indexOf(round)] ?? 0;
+  if (round === 'olympicBronze') return year >= 2027 ? 12850 : 11500;
+  if (round === 'olympicFourth') return year >= 2027 ? 11600 : 10500;
+  if (round === 'finalsGroupThird') return year >= 2027 ? 10050 : 8900;
+  if (round === 'finalsGroupFourth') return year >= 2027 ? 8800 : 7800;
+  return pointsFor(level, year)[roundOrder.indexOf(round)] ?? 0;
 }
 
 function roundsFor(level: LevelKey | '', year = Number(rankingMeta.date.slice(0, 4))): RoundKey[] {
   if (!level) return [];
-  if (level === 'olympics') return ['winner', 'runnerUp', 'olympicBronze', 'olympicFourth', 'quarter', 'r16', 'r32', 'r64', 'r128', 'r256'];
+  if (level === 'olympics') return year >= 2027
+    ? ['winner', 'runnerUp', 'olympicBronze', 'olympicFourth', 'quarter', 'r16', 'r32', 'r64']
+    : ['winner', 'runnerUp', 'olympicBronze', 'olympicFourth', 'quarter', 'r16', 'r32', 'r64', 'r128', 'r256'];
   if (level === 'finals') return ['winner', 'runnerUp', 'semi', 'finalsGroupThird', 'finalsGroupFourth'];
   if (super1000HasRound64(level, year)) return roundOrder.slice(0, 7);
   if (level === 'chinaOpen' || level === 'super1000' || level === 'super750') return roundOrder.slice(0, 6);
@@ -477,7 +491,7 @@ function calculate(player: Player, level: LevelKey | '', tournamentWeek: string,
   const modeledBefore = countableScores(player.scores).reduce((total, score) => total + score.points, 0);
   const removed = player.scores.filter((score) => isReplacedBy(score, previousEdition) || isExpired(score.week, tournamentWeek));
   const retained = player.scores.filter((score) => !isReplacedBy(score, previousEdition) && !isExpired(score.week, tournamentWeek));
-  const award = eventType === 'team' ? player.manualTeamAward : awardFor(level, player.result);
+  const award = eventType === 'team' ? player.manualTeamAward : awardFor(level, player.result, Number(tournamentWeek.slice(0, 4)));
   const newScore: Score = { id: `new-${player.id}`, label: 'Projected tournament', points: award, week: tournamentWeek, href: '', result: player.result ? roundLabels[player.result] : '', bwfValid: false, team: eventType === 'team' };
   const afterScores = countableScores(award > 0 ? [...retained, newScore] : retained);
   const modeledAfter = afterScores.reduce((total, score) => total + score.points, 0);
@@ -760,7 +774,7 @@ function CrystalBall() {
             const previous = previousOptionsFor(row.week).find((entry) => entry.id === row.previous) ?? null;
             const team = row.tournament?.eventType === 'team';
             return { id: row.id, week: row.week, notParticipating: result.round === 'notEntered',
-              score: { id: `projected-${row.id}`, label: row.tournament!.name, week: row.week, points: team ? Number(result.teamPoints) : result.round === 'notEntered' ? 0 : awardFor(row.level, result.round), team, bwfValid: false },
+              score: { id: `projected-${row.id}`, label: row.tournament!.name, week: row.week, points: team ? Number(result.teamPoints) : result.round === 'notEntered' ? 0 : awardFor(row.level, result.round, Number(row.week.slice(0, 4))), team, bwfValid: false },
               replaces: (score) => isReplacedBy({ ...score, href: '', result: '' }, previous),
             };
           }), player.snapshotPoints ?? 0) : null;
@@ -770,7 +784,7 @@ function CrystalBall() {
           const raceScores = raceSeason === raceData.season ? [...(racePlayer?.scores ?? [])] : [];
           if (racePlayer && resultsReady) for (const row of selected) {
             const outcome = player.results[row.id];
-            if (row.tournament?.eventType !== 'team' && outcome.round && outcome.round !== 'notEntered') raceScores.push({ label: row.tournament!.name, week: row.week, level: row.level, points: awardFor(row.level, outcome.round) });
+            if (row.tournament?.eventType !== 'team' && outcome.round && outcome.round !== 'notEntered') raceScores.push({ label: row.tournament!.name, week: row.week, level: row.level, points: awardFor(row.level, outcome.round, Number(row.week.slice(0, 4))) });
           }
           const raceReady = racePlayer && resultsReady && raceSeason >= raceData.season && selected.every(row => raceSeasonForWeek(row.week) !== raceData.season || row.week >= `${raceData.edition.date.slice(0,4)}-W${String(raceData.edition.week).padStart(2,'0')}`);
           const comparisonRank = projection ? aboveCurrentRank(projection.after, player, rankingPlayers) : null;
@@ -836,7 +850,7 @@ export default function Home() {
   const [highlightHypotheticalResults, setHighlightHypotheticalResults] = useState(false);
 
   const selectedTournament = currentTournamentOptions.find((option) => option.id === selectedTournamentId) ?? null;
-  const winnerAward = level ? levels[level].points[0] : null;
+  const winnerAward = level ? awardFor(level, 'winner', Number(tournamentWeek.slice(0, 4))) : null;
   const validTournamentWeek = Boolean(isoWeekStart(tournamentWeek));
   const tournamentYear = Number(tournamentWeek.slice(0, 4)) || Number(rankingMeta.date.slice(0, 4));
   const previousYear = tournamentYear - 1;

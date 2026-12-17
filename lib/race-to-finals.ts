@@ -4,8 +4,10 @@ export type RaceData = { season: number; edition: { date: string; week: number |
 
 // Tournament results pages list awards, not grades. All five champions must
 // receive the same known tour award before the collector accepts a level.
-export function levelFromChampionAwards(points: number[]): string | null {
-  const levels: Record<number, string> = { 5500: 'super100', 7000: 'super300', 9200: 'super500', 11000: 'super750', 12000: 'super1000', 13500: 'chinaOpen' };
+export function levelFromChampionAwards(points: number[], year = 2026): string | null {
+  const levels: Record<number, string> = year >= 2027
+    ? { 5500: 'super100', 7000: 'super300', 9200: 'super500', 11000: 'super750', 13500: 'super1000', 14200: 'super1000', 15000: 'chinaOpen' }
+    : { 5500: 'super100', 7000: 'super300', 9200: 'super500', 11000: 'super750', 12000: 'super1000', 13500: 'chinaOpen' };
   return points.length === 5 && new Set(points).size === 1 ? levels[points[0]] ?? null : null;
 }
 

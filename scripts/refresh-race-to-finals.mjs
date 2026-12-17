@@ -232,7 +232,7 @@ async function readBreakdown(context, player, discipline) {
 
 
 const tournamentLevels = new Map();
-async function tournamentLevel(context, url) {
+async function tournamentLevel(context, url, year) {
   if (tournamentLevels.has(url)) return tournamentLevels.get(url);
   const page = await context.newPage();
   try {
@@ -247,7 +247,7 @@ async function tournamentLevel(context, url) {
       return cells[3]?.textContent?.trim() === '1'
         ? [Number(cells[4]?.textContent?.replace(/[^\d.]/g, ''))] : [];
     }));
-    const level = levelFromChampionAwards(winnerPoints);
+    const level = levelFromChampionAwards(winnerPoints, year);
     if (!level) throw new Error(`Unverified tournament level: ${url} (${winnerPoints})`);
     tournamentLevels.set(url, level);
     return level;
@@ -268,7 +268,7 @@ export async function refreshRaceToFinals(context) {
     for (const player of rows) {
       const scores = await readBreakdown(context, player, discipline);
       for (const score of scores) {
-        score.level = await tournamentLevel(context, score.tournamentUrl);
+        score.level = await tournamentLevel(context, score.tournamentUrl, Number(score.week.slice(0, 4)));
         if (!score.label || !Number.isFinite(score.points) || !score.level || !/^20\d{2}-W\d{2}$/.test(score.week) || !Number.isFinite(raceSeasonForWeek(score.week)) || score.points < 0) {
           throw new Error(`${player.name}: invalid season or unrecognised tournament level: ${JSON.stringify(score)}`);
         }
